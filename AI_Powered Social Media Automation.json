@@ -1,0 +1,260 @@
+{
+  "name": "AI_Powered Social Media Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        96,
+        -16
+      ],
+      "id": "8128730b-e59e-4362-9647-f7cb3c976c66",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.document.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        -16
+      ],
+      "id": "484ee866-4e95-4d5b-b4b9-8644ee20af1a",
+      "name": "Get a file",
+      "webhookId": "4813a7ad-39af-40bb-aec7-425c86290292",
+      "credentials": {
+        "telegramApi": {
+          "id": "J3M1KJgqVUUSheSI",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -208,
+        -16
+      ],
+      "id": "e7fb1d01-794c-49fd-8291-1a277728e299",
+      "name": "Telegram Trigger",
+      "webhookId": "6d335e3b-59c8-49cc-aa59-33b891d60de0",
+      "credentials": {
+        "telegramApi": {
+          "id": "J3M1KJgqVUUSheSI",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a social media content strategist. \nFrom the given document content, extract 5 tweet-worthy insights or ideas. \nEach tweet should:\n- Be under 280 characters.\n- Be engaging and informative.\n- Include relevant hashtags if possible.\n- Avoid emojis.\n\nDocument content:\n{{$json[\"content\"]}}\n\nReturn the tweets as a numbered list in JSON array format:\n[\"Tweet 1\", \"Tweet 2\", \"Tweet 3\", ...]\n"
+            }
+          ]
+        },
+        "simplify": false,
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        304,
+        -16
+      ],
+      "id": "03a4c17b-4308-4906-bc90-450538365b94",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "K1ejlBOqv3izHdCr",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract tweets array safely from OpenAI response\nconst tweets = $json.choices?.[0]?.message?.content?.tweets;\n\nif (!tweets || !Array.isArray(tweets)) {\n  throw new Error(\"No valid 'tweets' array found in choices[0].message.content.tweets\");\n}\n\n// Return each tweet as a separate item\nreturn tweets.map(tweet => ({\n  json: { tweet }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        -16
+      ],
+      "id": "83604e61-8301-45d8-8421-ae6ed263b43e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        864,
+        -16
+      ],
+      "id": "bd7332e9-7e5c-41a3-90c4-e8975ed1fe16",
+      "name": "Loop Over Items",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "2600cd65-8489-4c43-b07b-fcf04c26e62c",
+      "name": "Wait",
+      "webhookId": "6cf18173-7471-4eaa-9a2d-abb913517223"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.tweet }}\n",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "7665b821-8e4e-47e6-a584-0a4367ad49de",
+      "name": "Create Tweet",
+      "credentials": {
+        "twitterOAuth2Api": {
+          "id": "qGSj9AaiUECwrZOJ",
+          "name": "X account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Create Tweet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Tweet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "47ac3669-a9fd-4ff8-b9bb-006bc1da16a1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5d6289ffbd7acea0307713866f99452d63148f762eec6e2906c88a93a118249e"
+  },
+  "id": "98mTdXpJ8KmnqLF0",
+  "tags": []
+}
